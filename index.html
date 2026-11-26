@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BEright Automation — Digital B2B Command Center</title>
+  <style>
+    :root {
+      --bg-deep: #04110c;
+      --bg-card: rgba(10, 32, 23, 0.78);
+      --bg-glass: rgba(16, 48, 35, 0.55);
+      --border: rgba(34, 197, 94, 0.28);
+      --gold: #facc15;
+      --gold-glow: rgba(250, 204, 21, 0.35);
+      --emerald: #10b981;
+      --cyan: #38bdf8;
+      --text: #ecfdf5;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top right, #092c1f, var(--bg-deep) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    #neuralCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.45;
+    }
+    .marquee-bar {
+      position: relative;
+      z-index: 2;
+      background: linear-gradient(90deg, #052e16, #064e3b, #052e16);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 0;
+      font-size: 12px;
+      color: var(--gold);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .marquee-track {
+      display: inline-block;
+      animation: scrollLeft 28s linear infinite;
+    }
+    @keyframes scrollLeft {
+      0% { transform: translateX(100vw); }
+      100% { transform: translateX(-100%); }
+    }
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 18px 22px 40px;
+    }
+    .glass-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255,255,255,0.06);
+    }
+    /* Header */
+    .topbar {
+      padding: 18px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 23px;
+      letter-spacing: 0.4px;
+      background: linear-gradient(90deg, #facc15, #4ade80);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand p { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
+    .top-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .lang-pill {
+      display: flex;
+      align-items: center;
+      background: #030d09;
+      border: 1px solid var(--gold);
+      border-radius: 10px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .lang-pill button {
+      border: none;
+      padding: 6px 14px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      background: transparent;
+      color: var(--muted);
+      transition: 0.2s;
+    }
+    .lang-pill button.active {
+      background: var(--gold);
+      color: #04110c;
+      box-shadow: 0 0 12px var(--gold-glow);
+    }
+    /* KPI Stats */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .stat-box {
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .stat-box span { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .stat-box strong { font-size: 22px; color: var(--gold); margin-top: 4px; }
+    /* Controls */
+    .control-panel {
+      margin-top: 16px;
+      padding: 18px 22px;
+      display: grid;
+      grid-template-columns: 2fr 1fr auto auto auto;
+      gap: 12px;
+      align-items: end;
+    }
+    label { display: block; font-size: 11.5px; color: var(--gold); margin-bottom: 6px; font-weight: 600; }
+    select, input, textarea {
+      width: 100%;
+      background: rgba(3, 13, 9, 0.85);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 13px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    select:focus, input:focus, textarea:focus { border-color: var(--gold); }
+    .btn {
+      padding: 10px 18px;
+      border-radius: 9px;
+      border: none;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-green { background: linear-gradient(135deg, #22c55e, #10b981); color: #04110c; }
+    .btn-red { background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; }
+    .btn-gold { background: linear-gradient(135deg, #facc15, #eab308); color: #04110c; }
+    .btn-cyan { background: linear-gradient(135deg, #38bdf8, #0284c7); color: #04110c; }
+    .btn-dark { background: #0f291e; color: var(--text); border: 1px solid var(--border); }
+
+    /* Main Workspace Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 18px;
+      margin-top: 18px;
+    }
+    .panel { padding: 18px; }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .panel-head h2 { margin: 0; font-size: 16px; color: var(--gold); }
+
+    /* Filter Chips */
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      background: rgba(5, 18, 13, 0.8);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .chip.active { background: rgba(250, 204, 21, 0.18); border-color: var(--gold); color: var(--gold); }
+
+    /* Company Cards List */
+    .company-list {
+      max-height: 610px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 4px;
+    }
+    .company-item {
+      background: rgba(5, 18, 13, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 15px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .company-item:hover, .company-item.selected {
+      border-color: var(--gold);
+      background: rgba(16, 48, 35, 0.72);
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.14);
+    }
+    .company-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .company-name { font-weight: 700; font-size: 14.5px; color: #fff; }
+    .status-tag {
+      font-size: 10.5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 700;
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      white-space: nowrap;
+    }
+    .status-tag.sent { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
+    .meta-line { font-size: 12px; color: var(--muted); margin-top: 5px; line-height: 1.45; }
+    .audit-badge {
+      margin-top: 7px;
+      font-size: 11.5px;
+      color: #fde047;
+      background: rgba(250, 204, 21, 0.08);
+      border-left: 3px solid var(--gold);
+      padding: 5px 9px;
+      border-radius: 4px;
+    }
+
+    /* Right Side: Full Editable Email Studio */
+    .editor-box { display: flex; flex-direction: column; gap: 11px; }
+    .quick-options-title {
+      font-size: 11.5px;
+      color: var(--cyan);
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .quick-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .opt-btn {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .opt-btn:hover { background: rgba(56, 189, 248, 0.28); color: #fff; }
+    .action-bar {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .log-drawer {
+      margin-top: 16px;
+      padding: 14px 18px;
+    }
+    .log-stream {
+      height: 130px;
+      overflow-y: auto;
+      background: #020906;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      color: #6ee7b7;
+      line-height: 1.55;
+    }
+    @media (max-width: 1024px) {
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+      .control-panel { grid-template-columns: 1fr; }
+      .workspace { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<canvas id="neuralCanvas"></canvas>
+
+<div class="marquee-bar">
+  <div class="marquee-track">
+    BEright Automation AI Business Development Hub • 100% Verified Polish Factory Radar • Auto Website Screening & Bilingual Offer Generator (PL / EN) • Live Google Sheets CRM Sync • Zero-Error Slow Safe Mode Active
+  </div>
+</div>
+
+<div class="wrapper">
+  <!-- Top Header -->
+  <div class="glass-card topbar">
+    <div class="brand">
+      <h1>BEright Automation — Digital B2B Studio</h1>
+      <p>City-by-City Factory Radar • Auto Screening • Interactive Bilingual Email Editor (PL / EN)</p>
+    </div>
+    <div class="top-actions">
+      <div class="lang-pill">
+        <span style="font-size:11.5px; color:#facc15; padding:0 8px; font-weight:700;">Language:</span>
+        <button id="globalEn" class="active" onclick="setGlobalLang('EN')">English (EN)</button>
+        <button id="globalPl" onclick="setGlobalLang('PL')">Polish (PL)</button>
+      </div>
+      <button class="btn btn-dark" onclick="loadLeads()">Sync Sheet</button>
+    </div>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="stats-row">
+    <div class="glass-card stat-box">
+      <span>Total Verified Companies</span>
+      <strong id="kpiTotal">0</strong>
+    </div>
+    <div class="glass-card stat-box">
+      <span>Scanned Today (Current City)</span>
+      <strong id="kpiToday">0 / 100</strong>
+    </div>
+    <div class="glass-card stat-box">
+      <span>Drafts Ready for Review</span>
+      <strong id="kpiDrafts">0</strong>
+    </div>
+    <div class="glass-card stat-box">
+      <span>Scanner Engine Status</span>
+      <strong id="kpiEngine" style="font-size:15px; color:#4ade80;">Idle — Ready</strong>
+    </div>
+  </div>
+
+  <!-- City Radar Control Bar -->
+  <div class="glass-card control-panel">
+    <div>
+      <label>Target Polish City / Industrial Town</label>
+      <select id="citySelect">
+        <optgroup label="Major Polish Cities (বড় শহর)">
+          <option value="Warszawa">Warszawa (Warsaw)</option>
+          <option value="Łódź" selected>Łódź (Lodz)</option>
+          <option value="Kraków">Kraków (Krakow)</option>
+          <option value="Wrocław">Wrocław (Wroclaw)</option>
+          <option value="Poznań">Poznań (Poznan)</option>
+          <option value="Gdańsk">Gdańsk (Gdansk)</option>
+          <option value="Szczecin">Szczecin</option>
+          <option value="Bydgoszcz">Bydgoszcz</option>
+          <option value="Lublin">Lublin</option>
+          <option value="Białystok">Białystok</option>
+          <option value="Katowice">Katowice (Silesia)</option>
+          <option value="Gdynia">Gdynia</option>
+          <option value="Częstochowa">Częstochowa</option>
+          <option value="Radom">Radom</option>
+          <option value="Toruń">Toruń</option>
+          <option value="Rzeszów">Rzeszów</option>
+          <option value="Kielce">Kielce</option>
+          <option value="Gliwice">Gliwice</option>
+          <option value="Olsztyn">Olsztyn</option>
+          <option value="Bielsko-Biała">Bielsko-Biała</option>
+        </optgroup>
+        <optgroup label="Łódź & Mazowieckie Industrial Towns (আশেপাশের শিল্প শহর)">
+          <option value="Łowicz">Łowicz</option>
+          <option value="Skierniewice">Skierniewice</option>
+          <option value="Sochaczew">Sochaczew</option>
+          <option value="Kutno">Kutno</option>
+          <option value="Zgierz">Zgierz</option>
+          <option value="Pabianice">Pabianice</option>
+          <option value="Piotrków Trybunalski">Piotrków Trybunalski</option>
+          <option value="Tomaszów Mazowiecki">Tomaszów Mazowiecki</option>
+          <option value="Bełchatów">Bełchatów</option>
+          <option value="Sieradz">Sieradz</option>
+          <option value="Zduńska Wola">Zduńska Wola</option>
+          <option value="Radomsko">Radomsko</option>
+          <option value="Żyrardów">Żyrardów</option>
+          <option value="Pruszków">Pruszków</option>
+          <option value="Piaseczno">Piaseczno</option>
+          <option value="Płock">Płock</option>
+          <option value="Siedlce">Siedlce</option>
+        </optgroup>
+      </select>
+    </div>
+    <div>
+      <label>Daily Limit</label>
+      <input type="number" id="dailyLimit" value="100" min="5" max="200" />
+    </div>
+    <button class="btn btn-green" onclick="startScan()">Start Slow Scan</button>
+    <button class="btn btn-red" onclick="stopScan()">Stop</button>
+    <button class="btn btn-dark" onclick="newBlankEmail()">+ Blank Email</button>
+  </div>
+
+  <!-- Main 2-Column Workspace -->
+  <div class="workspace">
+    <!-- Left Column: Full Verified Company Database -->
+    <div class="glass-card panel">
+      <div class="panel-head">
+        <h2>1. Verified Factory Database (Full Details)</h2>
+        <input type="text" id="searchBox" placeholder="Search company, city, email, phone..." oninput="renderCompanyList()" style="max-width: 240px; padding: 7px 11px; font-size: 12.5px;" />
+      </div>
+
+      <div class="filter-row">
+        <div class="chip active" onclick="setFilter('ALL', this)">All Companies</div>
+        <div class="chip" onclick="setFilter('DRAFT', this)">Draft Ready</div>
+        <div class="chip" onclick="setFilter('SENT', this)">Sent</div>
+        <div class="chip" onclick="setFilter('NO_CHAT', this)">Missing Chatbot</div>
+        <div class="chip" onclick="setFilter('NO_EN', this)">Missing English Site</div>
+      </div>
+
+      <div class="company-list" id="companyList">
+        <div style="color:var(--muted); padding:20px;">Loading verified factories from Google Sheet...</div>
+      </div>
+    </div>
+
+    <!-- Right Column: Full Editable Bilingual Email Studio -->
+    <div class="glass-card panel">
+      <div class="panel-head">
+        <h2>2. Interactive Email Draft Editor (<span id="editorLangTag">EN</span>)</h2>
+        <div class="lang-pill">
+          <button id="edEn" class="active" onclick="switchEditorLang('EN')">English</button>
+          <button id="edPl" onclick="switchEditorLang('PL')">Polish</button>
+        </div>
+      </div>
+
+      <div class="editor-box">
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+          <div>
+            <label>Selected Company</label>
+            <input type="text" id="edCompany" placeholder="Company Name" />
+          </div>
+          <div>
+            <label>Recipient Verified Email</label>
+            <input type="text" id="edEmail" placeholder="biuro@company.pl" />
+          </div>
+        </div>
+
+        <div>
+          <label>Website & Screening Info</label>
+          <input type="text" id="edInfo" readonly style="color:#fde047; font-size:12px;" placeholder="Select a company on the left to inspect..." />
+        </div>
+
+        <div>
+          <label>Email Subject (Fully Editable)</label>
+          <input type="text" id="edSubject" placeholder="Write or edit subject line..." />
+        </div>
+
+        <!-- Quick Insert Options -->
+        <div class="quick-options-title">Quick Insert Options (Click to add into email in active language):</div>
+        <div class="quick-grid">
+          <button type="button" class="opt-btn" onclick="insertSnippet('chatbot')">+ AI Sales Chatbot 24/7</button>
+          <button type="button" class="opt-btn" onclick="insertSnippet('crm')">+ Google Sheets Sales CRM</button>
+          <button type="button" class="opt-btn" onclick="insertSnippet('dashboard')">+ Production & Order Dashboard</button>
+          <button type="button" class="opt-btn" onclick="insertSnippet('website')">+ Bilingual Website (PL/EN)</button>
+          <button type="button" class="opt-btn" onclick="insertSnippet('pilot')">+ Free Pilot Demo Offer</button>
+          <button type="button" class="opt-btn" onclick="insertSnippet('pricing')">+ Affordable Pilot Pricing</button>
+          <button type="button" class="opt-btn" onclick="insertSnippet('clear')">Clear Body</button>
+        </div>
+
+        <div>
+          <label>Full Email Body (Edit freely or paste custom text)</label>
+          <textarea id="edBody" rows="11" placeholder="Select any company from the left list to view & edit its personalized draft..."></textarea>
+        </div>
+
+        <div class="action-bar">
+          <button class="btn btn-gold" onclick="saveEditedDraft()">Save Edits to Google Sheet</button>
+          <button class="btn btn-cyan" onclick="copyFullEmail()">Copy Subject + Email</button>
+          <button class="btn btn-dark" onclick="copyBodyOnly()">Copy Body Only</button>
+          <button class="btn btn-green" onclick="openGmailCompose()">Open in Gmail</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Activity Log -->
+  <div class="glass-card log-drawer">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <span style="font-size:12.5px; font-weight:700; color:var(--gold);">LIVE AGENT ACTIVITY LOG (SLOW SAFE MODE)</span>
+      <span id="liveStatusLine" style="font-size:12px; color:var(--muted);">Idle</span>
+    </div>
+    <div class="log-stream" id="logStream">Waiting to start city scan...</div>
+  </div>
+</div>
+
+<script>
+  // Interactive Neural Spider-Net Canvas
+  const canvas = document.getElementById("neuralCanvas");
+  const ctx = canvas.getContext("2d");
+  let pts = [];
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+  for (let i = 0; i < 45; i++) {
+    pts.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      vx: (Math.random() - 0.5) * 0.45,
+      vy: (Math.random() - 0.5) * 0.45
+    });
+  }
+  function drawNeural() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let i = 0; i < pts.length; i++) {
+      let p = pts[i];
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+      if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+      ctx.fillStyle = "#22c55e";
+      ctx.beginPath(); ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2); ctx.fill();
+      for (let j = i + 1; j < pts.length; j++) {
+        let q = pts[j];
+        let d = Math.hypot(p.x - q.x, p.y - q.y);
+        if (d < 130) {
+          ctx.strokeStyle = `rgba(34, 197, 94, ${1 - d / 130})`;
+          ctx.lineWidth = 0.6;
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(drawNeural);
+  }
+  drawNeural();
+
+  // Application State
+  let currentLang = "EN";
+  let currentFilter = "ALL";
+  let allLeads = [];
+  let selectedIdx = -1;
+  let draftBuffer = { subjEn: "", subjPl: "", bodyEn: "", bodyPl: "" };
+
+  const SNIPPETS = {
+    chatbot: {
+      EN: "\n• 24/7 AI Sales Assistant on your website to answer customer inquiries automatically and capture leads even outside working hours.",
+      PL: "\n• Asystent sprzedaży AI 24/7 na Państwa stronie internetowej, który automatycznie odpowiada na zapytania klientów i zbiera kontakty również po godzinach pracy."
+    },
+    crm: {
+      EN: "\n• Automated Google Sheets Sales CRM & Quotation Tracker so no customer inquiry or price quote is ever missed.",
+      PL: "\n• Zautomatyzowany system CRM i śledzenia wycen w Google Sheets, dzięki któremu żadne zapytanie ofertowe nie zostanie przeoczone."
+    },
+    dashboard: {
+      EN: "\n• Real-time Production & Order Tracking Dashboard to monitor factory orders, stock levels, and daily output from any device.",
+      PL: "\n• Panel śledzenia produkcji i zamówień w czasie rzeczywistym, pozwalający monitorować zlecenia i stany magazynowe z dowolnego urządzenia."
+    },
+    website: {
+      EN: "\n• Modern, fast bilingual website (Polish + English) designed to attract international B2B buyers and export partners.",
+      PL: "\n• Nowoczesna, szybka strona internetowa w wersji dwujęzycznej (PL/EN), przygotowana pod klientów biznesowych i eksportowych."
+    },
+    pilot: {
+      EN: "\nWe work with affordable, medium-priced pilot projects — I can build a free working mini-demo tailored to your company first so you can test it with zero risk.",
+      PL: "\nRealizujemy przystępne cenowo projekty pilotażowe — mogę bezpłatnie przygotować krótką wersję demonstracyjną dopasowaną do Państwa firmy, aby mogli ją Państwo przetestować bez żadnego ryzyka."
+    },
+    pricing: {
+      EN: "\nOur solutions are designed for small and medium businesses with transparent, budget-friendly pricing and no expensive monthly software subscriptions.",
+      PL: "\nNasze rozwiązania są tworzone z myślą o małych i średnich firmach — oferujemy przejrzyste, przystępne ceny bez drogich miesięcznych abonamentów."
+    }
+  };
+
+  function setGlobalLang(lang) {
+    syncEditorInputsToBuffer();
+    currentLang = lang;
+    document.getElementById("globalEn").classList.toggle("active", lang === "EN");
+    document.getElementById("globalPl").classList.toggle("active", lang === "PL");
+    document.getElementById("edEn").classList.toggle("active", lang === "EN");
+    document.getElementById("edPl").classList.toggle("active", lang === "PL");
+    document.getElementById("editorLangTag").innerText = lang;
+    loadBufferIntoEditorInputs();
+    renderCompanyList();
+  }
+
+  function switchEditorLang(lang) {
+    setGlobalLang(lang);
+  }
+
+  function syncEditorInputsToBuffer() {
+    if (currentLang === "EN") {
+      draftBuffer.subjEn = document.getElementById("edSubject").value;
+      draftBuffer.bodyEn = document.getElementById("edBody").value;
+    } else {
+      draftBuffer.subjPl = document.getElementById("edSubject").value;
+      draftBuffer.bodyPl = document.getElementById("edBody").value;
+    }
+  }
+
+  function loadBufferIntoEditorInputs() {
+    document.getElementById("edSubject").value = currentLang === "EN" ? draftBuffer.subjEn : draftBuffer.subjPl;
+    document.getElementById("edBody").value = currentLang === "EN" ? draftBuffer.bodyEn : draftBuffer.bodyPl;
+  }
+
+  function insertSnippet(key) {
+    const bodyEl = document.getElementById("edBody");
+    if (key === "clear") {
+      bodyEl.value = "";
+      syncEditorInputsToBuffer();
+      return;
+    }
+    const text = SNIPPETS[key][currentLang];
+    bodyEl.value = bodyEl.value.trimEnd() + "\n" + text;
+    syncEditorInputsToBuffer();
+  }
+
+  function parseBilingualLead(lead) {
+    const rawSubj = String(lead["Email Subject"] || "");
+    const rawBody = String(lead["Cover Letter Draft"] || "");
+    let subjPl = rawSubj, subjEn = rawSubj;
+    if (rawSubj.includes("||")) {
+      const p = rawSubj.split("||");
+      subjPl = p[0].replace("[PL]", "").trim();
+      subjEn = p[1].replace("[EN]", "").trim();
+    }
+    let bodyPl = rawBody, bodyEn = rawBody;
+    if (rawBody.includes("=== ENGLISH (EN) ===")) {
+      const p = rawBody.split("=== ENGLISH (EN) ===");
+      bodyPl = p[0].replace("=== POLISH (PL) ===", "").trim();
+      bodyEn = p[1].trim();
+    }
+    return { subjPl, subjEn, bodyPl, bodyEn };
+  }
+
+  function setFilter(f, el) {
+    currentFilter = f;
+    document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+    el.classList.add("active");
+    renderCompanyList();
+  }
+
+  function renderCompanyList() {
+    const q = document.getElementById("searchBox").value.toLowerCase();
+    const container = document.getElementById("companyList");
+
+    const filtered = allLeads.filter(r => {
+      const text = `${r["Company Name"]} ${r["Domain"]} ${r["HR Email"]} ${r["City"]} ${r["Page Snippet"]}`.toLowerCase();
+      if (q && !text.includes(q)) return false;
+      const status = String(r["Status"] || "");
+      if (currentFilter === "DRAFT" && !status.includes("DRAFT")) return false;
+      if (currentFilter === "SENT" && status !== "SENT") return false;
+      if (currentFilter === "NO_CHAT" && !text.includes("ai sales assistant")) return false;
+      if (currentFilter === "NO_EN" && !text.includes("english language")) return false;
+      return true;
+    });
+
+    if (!filtered.length) {
+      container.innerHTML = "<div style='color:var(--muted); padding:20px;'>No matching companies found.</div>";
+      return;
+    }
+
+    container.innerHTML = filtered.map(r => {
+      const realIdx = allLeads.indexOf(r);
+      const isSelected = realIdx === selectedIdx;
+      const isSent = String(r["Status"] || "") === "SENT";
+      return `
+        <div class="company-item ${isSelected ? "selected" : ""}" onclick="selectCompany(${realIdx})">
+          <div class="company-top">
+            <div class="company-name">${r["Company Name"] || r["Domain"]}</div>
+            <span class="status-tag ${isSent ? "sent" : ""}">${r["Status"] || "VERIFIED"}</span>
+          </div>
+          <div class="meta-line">
+            <b>Email:</b> ${r["HR Email"]} &nbsp;|&nbsp; <b>Location/Tel:</b> ${r["City"]}<br>
+            <b>Website:</b> <a href="${r["Job URL"]}" target="_blank" onclick="event.stopPropagation()" style="color:#38bdf8">${r["Domain"]}</a>
+          </div>
+          <div class="audit-badge">${r["Page Snippet"] || "Verified factory lead"}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function selectCompany(idx) {
+    selectedIdx = idx;
+    const r = allLeads[idx];
+    const parsed = parseBilingualLead(r);
+    draftBuffer = {
+      subjEn: parsed.subjEn,
+      subjPl: parsed.subjPl,
+      bodyEn: parsed.bodyEn,
+      bodyPl: parsed.bodyPl
+    };
+    document.getElementById("edCompany").value = r["Company Name"] || "";
+    document.getElementById("edEmail").value = r["HR Email"] || "";
+    document.getElementById("edInfo").value = `${r["Job URL"]} — ${r["Page Snippet"] || ""}`;
+    loadBufferIntoEditorInputs();
+    renderCompanyList();
+  }
+
+  function newBlankEmail() {
+    selectedIdx = -1;
+    draftBuffer = {
+      subjEn: "Automation & Digital Solutions for Your Business — BEright Automation",
+      subjPl: "Automatyzacja procesów i nowoczesne rozwiązania dla Państwa firmy — BEright Automation",
+      bodyEn: "Hello,\n\nI am Subrata Mondal from BEright Automation (Łowicz). We help Polish companies with affordable websites, Google Sheets CRM, production dashboards, and 24/7 AI assistants.\n\nBest regards,\nSubrata Mondal\nTel: +48 510 820 441",
+      bodyPl: "Dzień dobry,\n\nNazywam się Subrata Mondal i reprezentuję BEright Automation (Łowicz). Pomagamy polskim firmom wdrażać strony WWW, systemy CRM w Google Sheets, panele produkcji oraz asystentów AI.\n\nZ poważaniem,\nSubrata Mondal\nTel: +48 510 820 441"
+    };
+    document.getElementById("edCompany").value = "";
+    document.getElementById("edEmail").value = "";
+    document.getElementById("edInfo").value = "Custom / Manual Email Draft";
+    loadBufferIntoEditorInputs();
+    renderCompanyList();
+  }
+
+  async function saveEditedDraft() {
+    syncEditorInputsToBuffer();
+    const combinedSubject = `[PL] ${draftBuffer.subjPl} || [EN] ${draftBuffer.subjEn}`;
+    const combinedDraft = `=== POLISH (PL) ===\n${draftBuffer.bodyPl}\n\n=== ENGLISH (EN) ===\n${draftBuffer.bodyEn}`;
+
+    if (selectedIdx >= 0) {
+      const lead = allLeads[selectedIdx];
+      lead["Email Subject"] = combinedSubject;
+      lead["Cover Letter Draft"] = combinedDraft;
+      lead["HR Email"] = document.getElementById("edEmail").value;
+
+      try {
+        const res = await fetch("/api/update-draft", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            rowNumber: lead.rowNumber,
+            domain: lead["Domain"],
+            hrEmail: lead["HR Email"],
+            emailSubject: combinedSubject,
+            coverLetterDraft: combinedDraft
+          })
+        });
+        const out = await res.json();
+        alert(out.ok ? "Saved edited draft to Google Sheet!" : "Updated locally (check Apps Script update handler).");
+      } catch (e) {
+        alert("Saved locally.");
+      }
+    } else {
+      alert("Tip: Select a company from the list first to save directly into its Google Sheet row, or click Copy Subject + Email.");
+    }
+  }
+
+  function copyFullEmail() {
+    const subj = document.getElementById("edSubject").value;
+    const body = document.getElementById("edBody").value;
+    navigator.clipboard.writeText(`Subject: ${subj}\n\n${body}`);
+    alert(`Copied (${currentLang}) Subject + Full Email!`);
+  }
+
+  function copyBodyOnly() {
+    navigator.clipboard.writeText(document.getElementById("edBody").value);
+    alert(`Copied (${currentLang}) Email Body!`);
+  }
+
+  function openGmailCompose() {
+    const to = encodeURIComponent(document.getElementById("edEmail").value);
+    const su = encodeURIComponent(document.getElementById("edSubject").value);
+    const body = encodeURIComponent(document.getElementById("edBody").value);
+    window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${su}&body=${body}`, "_blank");
+  }
+
+  async function startScan() {
+    const city = document.getElementById("citySelect").value;
+    const limit = parseInt(document.getElementById("dailyLimit").value) || 100;
+    const res = await fetch("/api/start", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ city, limit })
+    });
+    const data = await res.json();
+    alert(data.message);
+    pollStatus();
+  }
+
+  async function stopScan() {
+    await fetch("/api/stop", { method: "POST" });
+    pollStatus();
+  }
+
+  async function pollStatus() {
+    try {
+      const res = await fetch("/api/status");
+      const st = await res.json();
+      document.getElementById("kpiToday").innerText = `${st.verified_today} / ${st.daily_limit}`;
+      document.getElementById("kpiEngine").innerText = st.running ? `Scanning ${st.city}...` : "Idle — Ready";
+      document.getElementById("liveStatusLine").innerText = st.current_status;
+      if (st.logs && st.logs.length) {
+        document.getElementById("logStream").innerHTML = st.logs.map(l => `<div>${l}</div>`).join("");
+      }
+    } catch (e) {}
+  }
+
+  async function loadLeads() {
+    try {
+      const res = await fetch("/api/sheet-leads");
+      const data = await res.json();
+      allLeads = (data.leads || []).slice().reverse();
+      document.getElementById("kpiTotal").innerText = data.total_leads || allLeads.length;
+      const draftCount = allLeads.filter(r => String(r["Status"] || "").includes("DRAFT")).length;
+      document.getElementById("kpiDrafts").innerText = draftCount;
+      renderCompanyList();
+      if (selectedIdx === -1 && allLeads.length > 0) {
+        selectCompany(0);
+      }
+    } catch (e) {}
+  }
+
+  setInterval(pollStatus, 3000);
+  setInterval(loadLeads, 20000);
+  pollStatus();
+  loadLeads();
+</script>
+</body>
+</html>

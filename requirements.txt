@@ -1,0 +1,12 @@
+cd "C:\Users\berig\Downloads\apps\poland all compani data"
+@"
+fastapi
+uvicorn
+requests
+beautifulsoup4
+ddgs
+dnspython
+google-genai
+python-dotenv
+pydantic
+"@ | Out-File -FilePath "requirements.txt" -Encoding utf8
