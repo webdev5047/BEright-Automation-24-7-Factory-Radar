@@ -1,5 +1,3 @@
-cd "C:\Users\berig\Downloads\apps\poland all compani data"
-@"
 fastapi
 uvicorn
 requests
@@ -9,4 +7,3 @@ dnspython
 google-genai
 python-dotenv
 pydantic
-"@ | Out-File -FilePath "requirements.txt" -Encoding utf8
